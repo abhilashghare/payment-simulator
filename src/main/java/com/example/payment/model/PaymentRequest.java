@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 
 public record PaymentRequest(
     @NotNull
-    @Positive
+    @Positive(message = "Amount must be a positive value")
     BigDecimal amount,
     @NotBlank
     String currency
