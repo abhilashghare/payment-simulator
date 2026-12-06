@@ -1,5 +1,6 @@
 package com.example.payment.resource;
 
+import com.example.payment.exception.IdempotencyConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -32,6 +33,13 @@ public class PaymentValidationAdvice {
         return ResponseEntity.badRequest()
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(IdempotencyConflictException exception) {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "This idempotency key was already used with different payment details.");
     }
 
     public record ValidationError(String pointer, String detail) {}
