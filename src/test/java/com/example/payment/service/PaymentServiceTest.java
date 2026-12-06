@@ -1,6 +1,7 @@
 package com.example.payment.service;
 
 import com.example.payment.model.PaymentRequest;
+import com.example.payment.model.PaymentResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -21,11 +22,11 @@ public class PaymentServiceTest {
         PaymentRequest paymentRequest = new PaymentRequest(new BigDecimal("100.00"), "USD");
         String idempotencyKey = "unique-payment-001";
 
-        UUID firstReference = paymentService.processPayment(paymentRequest, idempotencyKey);
-        UUID retryReference = paymentService.processPayment(paymentRequest, idempotencyKey);
+        PaymentResult firstResult = paymentService.processPayment(paymentRequest, idempotencyKey);
+        PaymentResult retryResult = paymentService.processPayment(paymentRequest, idempotencyKey);
 
-        assertNotNull(firstReference);
-        assertNotNull(retryReference);
-        assertEquals(firstReference, retryReference);
+        assertNotNull(firstResult);
+        assertNotNull(retryResult);
+        assertEquals(firstResult.reference(), retryResult.reference());
     }
 }
