@@ -3,38 +3,39 @@ package com.example.payment.service;
 import com.example.payment.exception.IdempotencyConflictException;
 import com.example.payment.model.PaymentRequest;
 import com.example.payment.model.PaymentResult;
-import com.example.payment.model.StoredPayment;
+import com.example.payment.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 @Service
 public class PaymentService {
 
-    private final ConcurrentMap<String, StoredPayment> payments = new ConcurrentHashMap<>();
+    private final PaymentRepository paymentRepository;
 
+    public PaymentService(PaymentRepository paymentRepository) {
+        this.paymentRepository = paymentRepository;
+    }
 
-    public PaymentResult processPayment(PaymentRequest paymentRequest, String idempotencyKey) {
-        StoredPayment candidate = new StoredPayment(
-                paymentRequest.amount(), paymentRequest.currency(), UUID.randomUUID());
+    public PaymentResult processPayment(PaymentRequest request, String idempotencyKey) {
+        UUID candidateReference = UUID.randomUUID();
 
-        StoredPayment original = payments.putIfAbsent(idempotencyKey, candidate);
-
-        if (original == null) {
-            return new PaymentResult(candidate.reference(), true);
+        if (paymentRepository.insertIfAbsent(
+                idempotencyKey, candidateReference, request.amount(), request.currency())) {
+            return new PaymentResult(candidateReference, true);
         }
 
-        if (original.amount().compareTo(paymentRequest.amount()) != 0
-                || !original.currency().equals(paymentRequest.currency())) {
+        var original = paymentRepository.findByIdempotencyKey(idempotencyKey)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Payment record missing after idempotency key conflict"));
+
+        if (original.amount().compareTo(request.amount()) != 0
+                || !original.currency().equals(request.currency())) {
             throw new IdempotencyConflictException();
         }
 
         return new PaymentResult(original.reference(), false);
     }
 
-    public void storePayment(String idempotencyKey, StoredPayment storedPayment) {
-        payments.put(idempotencyKey, storedPayment);
-    }
+
 }

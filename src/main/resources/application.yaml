@@ -1,3 +1,10 @@
 spring:
   application:
     name: payment-simulator
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payments
+    username: payments
+    password: payments_dev
+  sql:
+    init:
+      mode: always
